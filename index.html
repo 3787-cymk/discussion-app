@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Discussion App</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: Arial, sans-serif; }
+    body { display: flex; height: 100vh; }
+    .left-pane, .right-pane { padding: 20px; }
+    .left-pane {
+      width: 40%;
+      background: #f4f4f4;
+      border-right: 2px solid #ccc;
+      overflow-y: auto;
+    }
+    .right-pane { width: 60%; background: #fff; }
+    h2 { margin-bottom: 15px; }
+    .question-box {
+      padding: 10px;
+      background: white;
+      margin-bottom: 10px;
+      border: 1px solid #ddd;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+    form { display: flex; flex-direction: column; gap: 10px; }
+    input, textarea {
+      padding: 8px;
+      border: 1px solid #ccc;
+      border-radius: 3px;
+    }
+    button {
+      padding: 8px;
+      background: blue;
+      color: white;
+      border: none;
+      border-radius: 3px;
+      cursor: pointer;
+    }
+    button:hover { background: darkblue; }
+    .response {
+      background: #f9f9f9;
+      padding: 8px;
+      border: 1px solid #ddd;
+      border-radius: 3px;
+      margin-top: 5px;
+    }
+    .resolve-btn {
+      background: red;
+      margin-top: 10px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Left Pane -->
+  <div class="left-pane">
+    <h2>Questions</h2>
+    <div id="questionList"></div>
+  </div>
+
+  <!-- Right Pane -->
+  <div class="right-pane" id="rightPane">
+    <h2>Ask a Question</h2>
+    <form id="questionForm">
+      <input type="text" id="qTitle" placeholder="Enter title" required>
+      <textarea id="qText" placeholder="Enter question" required></textarea>
+      <button type="submit">Submit Question</button>
+    </form>
+  </div>
+
+  <script>
+    const questionListEl = document.getElementById('questionList');
+    const rightPaneEl = document.getElementById('rightPane');
+    const questionForm = document.getElementById('questionForm');
+    const qTitleEl = document.getElementById('qTitle');
+    const qTextEl = document.getElementById('qText');
+
+    let questions = [];
+
+    // Render questions in left pane
+    function renderQuestions() {
+      questionListEl.innerHTML = '';
+      questions.forEach((q, index) => {
+        const div = document.createElement('div');
+        div.classList.add('question-box');
+        div.textContent = q.title;
+        div.addEventListener('click', () => openQuestion(index));
+        questionListEl.appendChild(div);
+      });
+    }
+
+    // Open question in right pane
+    function openQuestion(index) {
+      const q = questions[index];
+      rightPaneEl.innerHTML = `
+        <h2>${q.title}</h2>
+        <p>${q.text}</p>
+
+        <h3>Responses</h3>
+        <div id="responseList">
+          ${q.responses.map(r => `
+            <div class="response"><strong>${r.name}:</strong> ${r.comment}</div>
+          `).join('')}
+        </div>
+
+        <h3>Add a Response</h3>
+        <form id="responseForm">
+          <input type="text" id="resName" placeholder="Your Name" required>
+          <textarea id="resComment" placeholder="Your Comment" required></textarea>
+          <button type="submit">Submit Response</button>
+        </form>
+
+        <button class="resolve-btn" id="resolveBtn">Resolve</button>
+      `;
+
+      document.getElementById('responseForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const name = document.getElementById('resName').value.trim();
+        const comment = document.getElementById('resComment').value.trim();
+        if (name && comment) {
+          q.responses.push({ name, comment });
+          renderQuestions();
+          openQuestion(index);
+        }
+      });
+
+      document.getElementById('resolveBtn').addEventListener('click', () => {
+        questions.splice(index, 1);
+        renderQuestions();
+        showQuestionForm();
+      });
+    }
+
+    // Show question form in right pane
+    function showQuestionForm() {
+      rightPaneEl.innerHTML = `
+        <h2>Ask a Question</h2>
+        <form id="questionForm">
+          <input type="text" id="qTitle" placeholder="Enter title" required>
+          <textarea id="qText" placeholder="Enter question" required></textarea>
+          <button type="submit">Submit Question</button>
+        </form>
+      `;
+      document.getElementById('questionForm').addEventListener('submit', submitQuestion);
+    }
+
+    // Submit new question
+    function submitQuestion(e) {
+      e.preventDefault();
+      const title = document.getElementById('qTitle').value.trim();
+      const text = document.getElementById('qText').value.trim();
+      if (title && text) {
+        questions.push({ title, text, responses: [] });
+        renderQuestions();
+        showQuestionForm();
+      }
+    }
+
+    // Event listener for initial question form
+    questionForm.addEventListener('submit', submitQuestion);
+
+  </script>
+</body>
+</html>
